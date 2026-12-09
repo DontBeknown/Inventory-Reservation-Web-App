@@ -1,0 +1,26 @@
+@model InventoryReservation.Web.Catalog.ItemInput
+@{
+    string? FieldInvalid(string name) =>
+        ViewData.ModelState[ViewData.TemplateInfo.GetFullHtmlFieldName(name)]?.Errors.Count > 0 ? "true" : null;
+}
+<div class="field">
+    <label asp-for="Sku" class="form-label"></label>
+    <input asp-for="Sku" class="form-control" required maxlength="64" aria-describedby="sku-error" aria-invalid="@FieldInvalid(nameof(Model.Sku))" />
+    <span asp-validation-for="Sku" id="sku-error" class="form-error"></span>
+</div>
+<div class="field">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" required maxlength="160" aria-describedby="name-error" aria-invalid="@FieldInvalid(nameof(Model.Name))" />
+    <span asp-validation-for="Name" id="name-error" class="form-error"></span>
+</div>
+<div class="field">
+    <label asp-for="ShelfLocation" class="form-label"></label>
+    <input asp-for="ShelfLocation" class="form-control" required maxlength="80" aria-describedby="shelf-error" aria-invalid="@FieldInvalid(nameof(Model.ShelfLocation))" />
+    <span asp-validation-for="ShelfLocation" id="shelf-error" class="form-error"></span>
+</div>
+<div class="field">
+    <label asp-for="ReorderPoint" class="form-label">Reorder point (optional)</label>
+    <p id="reorder-hint" class="field-hint">The item appears in Low stock when available units reach this number.</p>
+    <input asp-for="ReorderPoint" type="text" inputmode="numeric" class="form-control" aria-describedby="reorder-hint reorder-error" aria-invalid="@FieldInvalid(nameof(Model.ReorderPoint))" />
+    <span asp-validation-for="ReorderPoint" id="reorder-error" class="form-error"></span>
+</div>

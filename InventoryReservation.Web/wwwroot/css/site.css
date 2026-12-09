@@ -69,6 +69,81 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 700; margin-bottom: 1
 .sign-out { color: var(--muted); }
 .sign-out:hover { background: var(--active); }
 
+.page-heading {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+    margin-block-end: 1.25rem;
+}
+.page-heading h1 { margin: 0; }
+.catalog-search { max-inline-size: 38rem; margin-block-end: 1.5rem; }
+.search-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.search-controls input { flex: 1 1 12rem; inline-size: auto; min-inline-size: 0; }
+.field-hint { color: var(--muted); margin-block-end: .5rem; }
+.back-link { margin-block-end: .75rem; }
+.back-link a { display: inline-flex; min-block-size: 2.75rem; align-items: center; }
+.item-panel { margin-block-end: 1rem; }
+.item-panel h2 { font-size: 1.125rem; margin-block-end: 1rem; }
+.item-metadata,
+.stock-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+    gap: 1rem;
+    margin-block-end: 1rem;
+}
+.item-metadata dt, .stock-metrics dt { color: var(--muted); font-size: .875rem; font-weight: 600; }
+.item-metadata dd, .stock-metrics dd { margin: 0; }
+.stock-metrics > div { background: var(--canvas); border-radius: .375rem; padding: .75rem; }
+.stock-metrics dd { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stock-metrics .stock-shortage, .stock-shortage { color: var(--error); background: var(--error-bg); }
+.stock-metrics .stock-shortage dt { color: inherit; }
+.stock-success { color: var(--success); background: var(--success-bg); padding: .75rem 1rem; border-radius: .375rem; }
+.stock-low { color: var(--warning); background: var(--warning-bg); padding: .125rem .5rem; border-radius: .25rem; }
+
+.stock-table-container { container-type: inline-size; }
+.stock-table {
+    inline-size: 100%;
+    table-layout: fixed;
+    font-size: .875rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--line);
+    border-radius: .5rem;
+    background: var(--surface);
+}
+.stock-table .item-column { width: 25%; }
+.worklist-table .item-column { width: 38%; }
+.stock-table :is(th, td) { padding: .75rem; vertical-align: middle; }
+.stock-table thead { color: var(--muted); background: var(--active); }
+.stock-table tbody tr > * { border-block-start: 1px solid var(--line); }
+.stock-table tbody a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.stock-table .quantity { text-align: end; font-variant-numeric: tabular-nums; }
+.mobile-label { display: none; }
+
+@container (width < 42rem) {
+    .stock-table { display: block; border: 0; background: transparent; font-size: 1rem; }
+    .stock-table :is(colgroup, thead, .no-shortage) { display: none; }
+    .stock-table tbody { display: grid; gap: .75rem; }
+    .stock-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .75rem 1rem;
+        padding: .75rem 1rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: .5rem;
+        background: var(--surface);
+    }
+    .stock-table tr > :is(th, td) { padding: 0; border: 0; }
+    .stock-table tr > th { align-self: center; }
+    .stock-table .quantity { text-align: start; }
+    .stock-table .row-available { text-align: end; align-self: center; }
+    .stock-table .mobile-label { display: block; font-size: .875rem; color: var(--muted); }
+    .worklist-table tbody th { grid-column: 1 / -1; }
+    .worklist-table tbody td:nth-child(2) { grid-column: 1 / -1; }
+}
+
 @media (min-width: 60rem) {
     .shell-staff { display: grid; grid-template-columns: 14rem minmax(0, 1fr); }
     .shell-staff .shell-header {

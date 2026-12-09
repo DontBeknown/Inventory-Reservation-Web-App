@@ -16,8 +16,10 @@
             {
                 @if (User.IsInRole(InventoryReservation.Web.Areas.Identity.StaffAccess.Policy))
                 {
+                    var page = ViewContext.RouteData.Values["page"]?.ToString();
                     <nav aria-label="Stockroom">
-                        <a asp-area="" asp-page="/Index" aria-current="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Index" ? "page" : null)">Home</a>
+                        <a asp-area="" asp-page="/Catalog/Index" aria-current="@(page?.StartsWith("/Catalog/", StringComparison.Ordinal) == true ? "page" : null)">Catalog</a>
+                        <a asp-area="" asp-page="/LowStock/Index" aria-current="@(page == "/LowStock/Index" ? "page" : null)">Low stock</a>
                     </nav>
                 }
                 <form method="post" asp-area="Identity" asp-page="/Account/Logout">

@@ -1,0 +1,67 @@
+@page
+@model InventoryReservation.Web.Pages.Catalog.DetailsModel
+@{
+    ViewData["Title"] = Model.Item.Name;
+    var item = Model.Item;
+}
+
+<div class="back-link">
+    @if (Model.FromLowStock)
+    {
+        <a asp-page="/LowStock/Index">Back to low stock</a>
+    }
+    else
+    {
+        <a asp-page="Index" asp-route-q="@Model.Search">Back to catalog</a>
+    }
+</div>
+
+<div class="page-heading">
+    <h1>@item.Name</h1>
+    <a class="btn btn-primary" asp-page="Edit" asp-route-id="@item.Id" asp-route-q="@Model.Search" asp-route-fromLowStock="@Model.FromLowStock">Edit item</a>
+</div>
+
+@if (TempData["CatalogNotice"] is string notice)
+{
+    <p class="stock-success" role="status">
+        @notice
+        @if (Model.OpeningCount is not null)
+        {
+            <a href="#opening-count">View opening count</a>
+        }
+    </p>
+}
+
+<section class="panel item-panel" aria-label="Item and stock details">
+    <dl class="item-metadata">
+        <div><dt>SKU</dt><dd>@item.Sku</dd></div>
+        <div><dt>Shelf location</dt><dd>@item.ShelfLocation</dd></div>
+        <div><dt>Reorder point</dt><dd>@(item.ReorderPoint?.ToString() ?? "Not set")</dd></div>
+    </dl>
+
+    <dl class="stock-metrics">
+        <div><dt>Available</dt><dd>@item.Balance.Available</dd></div>
+        <div><dt>On hand</dt><dd>@item.Balance.OnHand</dd></div>
+        <div><dt>Reserved</dt><dd>@item.Balance.Reserved</dd></div>
+        @if (item.Balance.Shortage > 0)
+        {
+            <div class="stock-shortage"><dt>Shortage</dt><dd>@item.Balance.Shortage</dd></div>
+        }
+    </dl>
+    @if (item.Balance.Shortage > 0)
+    {
+        <p class="mb-0">A shortage blocks new reservations until stock becomes available.</p>
+    }
+</section>
+
+@if (Model.OpeningCount is { } opening && Model.OpeningLocalTime is { } recorded)
+{
+    <section class="panel item-panel" aria-labelledby="opening-count">
+        <h2 id="opening-count" tabindex="-1">Opening count</h2>
+        <dl class="item-metadata mb-0">
+            <div><dt>Verified units</dt><dd>@opening.Quantity</dd></div>
+            <div><dt>Recorded by</dt><dd>@opening.StaffName</dd></div>
+            <div><dt>Recorded at</dt><dd><time datetime="@opening.RecordedAtUtc.ToString("O")">@recorded.ToString("dd MMM yyyy HH:mm zzz")</time></dd></div>
+        </dl>
+    </section>
+}

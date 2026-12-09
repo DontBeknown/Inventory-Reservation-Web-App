@@ -1,0 +1,70 @@
+@page
+@model InventoryReservation.Web.Pages.Catalog.IndexModel
+@using InventoryReservation.Web.Stock.Contracts
+@{
+    ViewData["Title"] = "Catalog";
+}
+
+<div class="page-heading">
+    <h1>Catalog</h1>
+    <a class="btn btn-primary" asp-page="Create" asp-route-q="@Model.Search">Add item</a>
+</div>
+
+<form method="get" asp-page="Index" class="catalog-search" role="search">
+    <label for="catalog-query" class="form-label">Search by name or SKU</label>
+    <div class="search-controls">
+        <input type="search" id="catalog-query" name="q" value="@Model.Search" class="form-control" />
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="Index" class="btn btn-outline-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="panel">@(string.IsNullOrWhiteSpace(Model.Search) ? "Add your first item with a verified opening count." : "No items match your search.")</p>
+}
+else
+{
+    <div class="stock-table-container">
+        <table class="stock-table" role="table" aria-label="Catalog items">
+            <colgroup><col class="item-column" /><col span="6" /></colgroup>
+            <thead role="rowgroup">
+                <tr role="row">
+                    <th scope="col" role="columnheader">Item</th>
+                    <th scope="col" role="columnheader" class="quantity">Available</th>
+                    <th scope="col" role="columnheader">SKU</th>
+                    <th scope="col" role="columnheader">Shelf</th>
+                    <th scope="col" role="columnheader" class="quantity">On hand</th>
+                    <th scope="col" role="columnheader" class="quantity">Reserved</th>
+                    <th scope="col" role="columnheader" class="quantity">Shortage</th>
+                </tr>
+            </thead>
+            <tbody role="rowgroup">
+                @foreach (var item in Model.Items)
+                {
+                    <tr role="row">
+                        <th scope="row" role="rowheader">
+                            <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@item.Id" asp-route-q="@Model.Search">@item.Name</a>
+                        </th>
+                        <td role="cell" class="quantity row-available"><span class="mobile-label">Available</span><strong>@item.Balance.Available</strong></td>
+                        <td role="cell"><span class="mobile-label">SKU</span>@item.Sku</td>
+                        <td role="cell"><span class="mobile-label">Shelf</span>@item.ShelfLocation</td>
+                        <td role="cell" class="quantity"><span class="mobile-label">On hand</span>@item.Balance.OnHand</td>
+                        <td role="cell" class="quantity"><span class="mobile-label">Reserved</span>@item.Balance.Reserved</td>
+                        @if (item.Balance.Shortage > 0)
+                        {
+                            <td role="cell" class="quantity"><strong class="stock-shortage">Shortage @item.Balance.Shortage</strong></td>
+                        }
+                        else
+                        {
+                            <td role="cell" class="quantity no-shortage">—</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

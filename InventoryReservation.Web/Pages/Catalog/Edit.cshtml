@@ -1,0 +1,16 @@
+@page
+@model InventoryReservation.Web.Pages.Catalog.EditModel
+@using InventoryReservation.Web.Stock.Contracts
+@{
+    ViewData["Title"] = "Edit item";
+}
+
+<div class="back-link">
+    <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@Model.Id" asp-route-q="@Model.Search" asp-route-fromLowStock="@Model.FromLowStock">Back to item</a>
+</div>
+<h1>Edit item</h1>
+<form method="post" asp-page="Edit" asp-route-id="@Model.Id" asp-route-q="@Model.Search" asp-route-fromLowStock="@Model.FromLowStock" class="form-panel">
+    <div asp-validation-summary="All" class="form-error" role="alert"></div>
+    <partial name="_ItemFields" for="Input" />
+    <button type="submit" class="btn btn-primary">Save changes</button>
+</form>

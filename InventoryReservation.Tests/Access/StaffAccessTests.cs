@@ -20,12 +20,12 @@ public sealed class StaffAccessTests(StockroomFixture database) : IClassFixture<
     {
         using var first = StockroomFixture.CreateClient(database.App);
         await StockroomHttp.SignInAsync(first);
-        Assert.Equal(HttpStatusCode.OK, (await first.GetAsync("/")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await first.GetAsync("/Catalog")).StatusCode);
 
         await using var restarted = database.NewApp();
         using var second = StockroomFixture.CreateClient(restarted);
         await StockroomHttp.SignInAsync(second);
-        Assert.Equal(HttpStatusCode.OK, (await second.GetAsync("/")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await second.GetAsync("/Catalog")).StatusCode);
     }
 
     [Fact]
@@ -54,6 +54,6 @@ public sealed class StaffAccessTests(StockroomFixture database) : IClassFixture<
         await StockroomHttp.SignInAsync(client);
         using var response = await client.PostAsync("/Identity/Account/Logout", null);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Catalog")).StatusCode);
     }
 }
