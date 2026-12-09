@@ -1,0 +1,8 @@
+[Bb]in/
+[Oo]bj/
+.vs/
+TestResults/
+*.user
+.env
+.env.*
+!.env.example

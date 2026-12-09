@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Stockroom</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <div class="shell @(User.Identity?.IsAuthenticated == true ? "shell-staff" : "")">
+        <header class="shell-header">
+            <span class="brand">Stockroom</span>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @if (User.IsInRole(InventoryReservation.Web.Areas.Identity.StaffAccess.Policy))
+                {
+                    <nav aria-label="Stockroom">
+                        <a asp-area="" asp-page="/Index" aria-current="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Index" ? "page" : null)">Home</a>
+                    </nav>
+                }
+                <form method="post" asp-area="Identity" asp-page="/Account/Logout">
+                    <button class="btn sign-out" type="submit">Sign out</button>
+                </form>
+            }
+        </header>
+        <main id="main-content" tabindex="-1" class="shell-content">
+            @RenderBody()
+        </main>
+    </div>
+</body>
+</html>

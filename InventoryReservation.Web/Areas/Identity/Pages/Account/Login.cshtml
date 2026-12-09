@@ -1,0 +1,21 @@
+@page
+@model InventoryReservation.Web.Areas.Identity.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Staff sign-in";
+}
+<h1>Staff sign-in</h1>
+<form method="post" class="form-panel">
+    <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+    <input asp-for="ReturnUrl" type="hidden" />
+    <div class="field">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="username" required aria-describedby="email-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Email)]?.Errors.Count > 0 ? "true" : null)" />
+        <span asp-validation-for="Email" id="email-error" class="form-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="current-password" required aria-describedby="password-error" aria-invalid="@(ViewData.ModelState[nameof(Model.Password)]?.Errors.Count > 0 ? "true" : null)" />
+        <span asp-validation-for="Password" id="password-error" class="form-error"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Sign in</button>
+</form>

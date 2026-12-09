@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="InventoryReservation.Tests/InventoryReservation.Tests.csproj" />
+  <Project Path="InventoryReservation.Web/InventoryReservation.Web.csproj" />
+</Solution>

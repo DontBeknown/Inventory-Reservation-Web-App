@@ -1,0 +1,64 @@
+using InventoryReservation.Web.Areas.Identity;
+using InventoryReservation.Web.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+var provisionStaff = args.Length == 2 && args[0] == "--provision-staff";
+var builder = WebApplication.CreateBuilder(provisionStaff ? [] : args);
+
+builder.Services.AddDbContext<StockroomDbContext>((services, options) =>
+    options.UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Stockroom")
+        ?? throw new InvalidOperationException("Configure ConnectionStrings:Stockroom.")));
+builder.Services.AddIdentity<IdentityUser, IdentityRole>(options => options.User.RequireUniqueEmail = true)
+    .AddEntityFrameworkStores<StockroomDbContext>();
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Identity/Account/Login";
+    options.AccessDeniedPath = "/Identity/Account/AccessDenied";
+});
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy(StaffAccess.Policy, policy => policy.RequireRole(StaffAccess.Policy)));
+builder.Services.AddRazorPages(options => options.Conventions.AuthorizeFolder("/", StaffAccess.Policy));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(services => TimeZoneInfo.FindSystemTimeZoneById(
+    services.GetRequiredService<IConfiguration>()["Stockroom:TimeZone"]
+        ?? throw new InvalidOperationException("Configure Stockroom:TimeZone with the stockroom's time zone.")));
+
+var app = builder.Build();
+_ = app.Services.GetRequiredService<TimeZoneInfo>();
+
+if (provisionStaff)
+{
+    var password = Environment.GetEnvironmentVariable("STOCKROOM_STAFF_PASSWORD");
+    if (string.IsNullOrEmpty(password))
+    {
+        Console.Error.WriteLine("Set STOCKROOM_STAFF_PASSWORD before provisioning a staff account.");
+        return 1;
+    }
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var result = await StaffAccess.ProvisionAsync(scope.ServiceProvider, args[1], password);
+    foreach (var error in result.Errors)
+        Console.Error.WriteLine(error.Description);
+
+    if (result.Succeeded)
+        Console.WriteLine("Staff account provisioned.");
+
+    return result.Succeeded ? 0 : 1;
+}
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapStaticAssets();
+app.MapRazorPages();
+await app.RunAsync();
+return 0;
+
+public partial class Program;

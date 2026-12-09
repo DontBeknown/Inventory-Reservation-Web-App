@@ -1,0 +1,10 @@
+@page
+@inject TimeZoneInfo StockroomTimeZone
+@{
+    ViewData["Title"] = "Stockroom home";
+}
+<h1>Stockroom home</h1>
+<section class="panel" aria-label="Staff workspace">
+    <p>Signed in as <strong>@User.Identity?.Name</strong>.</p>
+    <p class="mb-0">Stockroom time zone <strong>@StockroomTimeZone.Id</strong></p>
+</section>
