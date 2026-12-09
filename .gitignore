@@ -1,9 +1,0 @@
-[Bb]in/
-[Oo]bj/
-[Tt]est[Rr]esults/
-.vs/
-*.user
-*.suo
-
-/InventoryReservation.Web/inventory.db
-/InventoryReservation.Web/inventory.db-*
