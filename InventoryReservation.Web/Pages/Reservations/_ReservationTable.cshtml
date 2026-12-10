@@ -4,11 +4,11 @@
     var columns = new List<(string Key, string Label)>
     {
         ("requester", "Requester"),
-        ("id", "Reservation"),
+        ("status", "Status"),
         ("item", "Item"),
         ("quantity", "Quantity"),
         ("deadline", "Pickup deadline"),
-        ("status", "Status")
+        ("id", "Reservation")
     };
     if (Model.Queue.Closed)
     {
@@ -53,13 +53,7 @@
                         <a asp-page="Details" asp-route-id="@row.Id" asp-route-q="@Model.Queue.Search"
                            asp-route-itemId="@Model.Queue.ItemId" asp-route-view="@Model.Queue.View" asp-route-sort="@Model.Queue.SortKey">@row.RequesterName</a>
                     </th>
-                    <td role="cell"><span class="mobile-label">Reservation</span>#@row.Id</td>
-                    <td role="cell"><span class="mobile-label">Item</span>@row.ItemName <span class="text-muted">(@row.ItemSku)</span></td>
-                    <td role="cell" class="quantity"><span class="mobile-label">Quantity</span>@row.Quantity</td>
-                    <td role="cell"><span class="mobile-label">Pickup deadline</span>
-                        <time datetime="@row.DeadlineUtc.ToString("O")">@Model.Queue.DisplayTime(row.DeadlineUtc)</time>
-                    </td>
-                    <td role="cell">
+                    <td role="cell" class="reservation-row-status">
                         <span class="mobile-label">Status</span>
                         @if (Model.Group == "Overdue")
                         {
@@ -70,6 +64,12 @@
                             @(Model.Queue.Closed ? ReservationRow.StatusLabel(row.Status) : Model.Group)
                         }
                     </td>
+                    <td role="cell"><span class="mobile-label">Item</span>@row.ItemName <span class="text-muted">(@row.ItemSku)</span></td>
+                    <td role="cell" class="quantity"><span class="mobile-label">Quantity</span>@row.Quantity</td>
+                    <td role="cell"><span class="mobile-label">Pickup deadline</span>
+                        <time datetime="@row.DeadlineUtc.ToString("O")">@Model.Queue.DisplayTime(row.DeadlineUtc)</time>
+                    </td>
+                    <td role="cell"><span class="mobile-label">Reservation</span>#@row.Id</td>
                     @if (Model.Queue.Closed)
                     {
                         <td role="cell"><span class="mobile-label">Closed by</span>@row.ClosedBy</td>

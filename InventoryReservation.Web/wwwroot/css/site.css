@@ -139,9 +139,11 @@ h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 700; margin-bottom: 1
     .stock-table tr > th { align-self: center; }
     .stock-table .quantity { text-align: start; }
     .stock-table .row-available { text-align: end; align-self: center; }
+    .stock-table .reservation-row-status { text-align: end; align-self: center; }
     .stock-table .mobile-label { display: block; font-size: .875rem; color: var(--muted); }
     .worklist-table tbody th { grid-column: 1 / -1; }
     .worklist-table tbody td:nth-child(2) { grid-column: 1 / -1; }
+    .worklist-reservations { grid-column: 1 / -1; }
 }
 
 @media (min-width: 60rem) {

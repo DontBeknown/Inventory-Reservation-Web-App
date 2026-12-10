@@ -5,12 +5,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace InventoryReservation.Web.Pages.Stock;
 
-public sealed class HistoryModel(StockService stock, StockroomClock clock) : PageModel
+public sealed class HistoryModel(StockService stock) : PageModel
 {
     public ItemStock Item { get; private set; } = null!;
     public IReadOnlyList<StockHistoryEntry> Movements { get; private set; } = [];
-    public string TimeZoneId => clock.TimeZoneId;
-    public DateTimeOffset LocalTime(DateTimeOffset time) => clock.ToLocal(time);
 
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? Search { get; set; }

@@ -186,9 +186,11 @@ public sealed class ReservationTests(StockroomFixture database) : IClassFixture<
     }
 
     [Theory]
-    [InlineData("Release")]
-    [InlineData("Pickup")]
-    public async Task Close_OverlappingHttpRequests_SaveOnlyOneFinalStatus(string secondAction)
+    [InlineData("Pickup", "Release", ReservationStatus.PickedUp)]
+    [InlineData("Release", "Pickup", ReservationStatus.Released)]
+    [InlineData("Pickup", "Pickup", ReservationStatus.PickedUp)]
+    public async Task Close_OverlappingHttpRequests_SaveOnlyOneFinalStatus(
+        string firstAction, string secondAction, ReservationStatus expectedStatus)
     {
         var itemId = await AddItemAsync("Desk", 1);
         var id = await AddHoldAsync(itemId, "Casey", 1, Now.AddHours(-1));
@@ -198,19 +200,20 @@ public sealed class ReservationTests(StockroomFixture database) : IClassFixture<
         using var bo = await SignInAsync(app, "bo@example.test");
 
         var responses = await OverlapAsync(itemId,
-            () => CloseAsync(alex, id, "Pickup"),
+            () => CloseAsync(alex, id, firstAction),
             () => CloseAsync(bo, id, secondAction));
         using var winner = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Redirect);
         using var loser = Assert.Single(responses, response => response.StatusCode == HttpStatusCode.OK);
         var stored = await FindHoldAsync(itemId);
-        var pickedUp = stored.Status == ReservationStatus.PickedUp;
+        Assert.Equal(expectedStatus, stored.Status);
+        var pickedUp = expectedStatus == ReservationStatus.PickedUp;
         Assert.Contains(pickedUp ? "Picked up" : "Released", await loser.Content.ReadAsStringAsync());
         Assert.Contains("already closed", await loser.Content.ReadAsStringAsync());
         Assert.Equal(pickedUp ? 1 : 0, await MovementCountAsync(itemId));
         Assert.Equal(Balance(pickedUp ? 0 : 1, 0, pickedUp ? 0 : 1), await ReadBalanceAsync(itemId));
         Assert.Equal(1, await RevisionAsync(itemId));
         Assert.Equal(Now, stored.ClosedAtUtc);
-        Assert.NotNull(stored.ClosedByStaffId);
+        Assert.Equal(database.StaffId, stored.ClosedByStaffId);
     }
 
     [Fact]
@@ -431,11 +434,16 @@ public sealed class ReservationTests(StockroomFixture database) : IClassFixture<
         var pid = ((NpgsqlConnection)db.Database.GetDbConnection()).ProcessID;
         await using var gate = await db.Database.BeginTransactionAsync(timeout.Token);
         await db.Database.ExecuteSqlAsync($"SELECT * FROM inventory.\"Items\" WHERE \"Id\" = {itemId} FOR UPDATE", timeout.Token);
-        var requests = Task.WhenAll(firstPost(), secondPost());
-        try
+        var first = firstPost();
+        await WaitForBlockedAsync(1, first);
+        var requests = Task.WhenAll(first, secondPost());
+        await WaitForBlockedAsync(2, requests);
+        await gate.RollbackAsync();
+        return await requests.WaitAsync(timeout.Token);
+
+        async Task WaitForBlockedAsync(int count, Task activeRequests)
         {
-            // Observe outside the lock transaction so PostgreSQL refreshes the active backend snapshot.
-            // The second request can be blocked by the first request before it reaches the lock holder.
+            // A waiting request can itself be blocking another request to the same row.
             while (await observer.Database.SqlQuery<int>($"""
                 WITH RECURSIVE waiting(pid) AS (
                     SELECT {pid}
@@ -444,18 +452,12 @@ public sealed class ReservationTests(StockroomFixture database) : IClassFixture<
                     JOIN waiting ON waiting.pid = ANY(pg_blocking_pids(activity.pid))
                 )
                 SELECT (count(*) - 1)::int AS "Value" FROM waiting
-                """).SingleAsync(timeout.Token) < 2)
+                """).SingleAsync(timeout.Token) < count)
             {
-                Assert.False(requests.IsCompleted);
+                Assert.False(activeRequests.IsCompleted);
                 await Task.Delay(25, timeout.Token);
             }
         }
-        finally
-        {
-            await gate.RollbackAsync();
-        }
-
-        return await requests.WaitAsync(timeout.Token);
     }
 
     private static void AssertOrder(string html, params string[] values)

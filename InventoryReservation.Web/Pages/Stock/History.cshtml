@@ -1,10 +1,15 @@
 @page
 @model InventoryReservation.Web.Pages.Stock.HistoryModel
-@using System.Globalization
+@using InventoryReservation.Web.Pages.Stock
+@using InventoryReservation.Web.Stock.Contracts
 @{
     ViewData["Title"] = "Stock history";
 }
 
+<div class="back-link">
+    <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@Model.Item.Id" asp-route-q="@Model.Search"
+       asp-route-fromLowStock="@Model.FromLowStock">Back to item</a>
+</div>
 <h1>Stock history</h1>
 @if (TempData["StockNotice"] is string notice && TempData["StockMovementId"] is int savedId && Model.Movements.Any(movement => movement.Id == savedId))
 {
@@ -22,33 +27,5 @@
 }
 else
 {
-    <p class="field-hint">Times shown in @Model.TimeZoneId.</p>
-    <ul class="list-unstyled" role="list" aria-label="Stock movements">
-        @foreach (var movement in Model.Movements)
-        {
-            var localTime = Model.LocalTime(movement.RecordedAtUtc);
-            <li class="panel mb-2" id="movement-@movement.Id" tabindex="-1">
-                <div class="row g-2 align-items-start">
-                    <div class="col-8 col-md-3 fw-semibold">@movement.ActionLabel</div>
-                    <div class="col-4 col-md-1 text-end text-md-start fw-semibold">
-                        @movement.QuantityChange.ToString("+0;-0;0", CultureInfo.InvariantCulture)
-                    </div>
-                    <div class="col-12 col-md-3">
-                        <time datetime="@localTime.ToString("O", CultureInfo.InvariantCulture)">@localTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</time>
-                    </div>
-                    <div class="col-12 col-md-2">@movement.StaffName</div>
-                    <div class="col-12 col-md-3">
-                        @if (movement.ReservationId is int reservationId)
-                        {
-                            <span>Reservation #@reservationId</span>
-                        }
-                        else
-                        {
-                            @movement.Reason
-                        }
-                    </div>
-                </div>
-            </li>
-        }
-    </ul>
+    <partial name="_StockMovements" model="new StockMovementList(Model.Movements, Model.Search, Model.FromLowStock)" />
 }

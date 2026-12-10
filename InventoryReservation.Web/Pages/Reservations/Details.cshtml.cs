@@ -24,6 +24,15 @@ public sealed class DetailsModel(ReservationQueries queries, ReservationService 
     [BindProperty(SupportsGet = true)]
     public string? Sort { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public string? CatalogSearch { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public bool FromLowStock { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public int? HistoryMovementId { get; set; }
+
     public ReservationDetails Details { get; private set; } = null!;
     public bool Overdue { get; private set; }
     public string TimeZoneId => clock.TimeZoneId;
@@ -61,7 +70,11 @@ public sealed class DetailsModel(ReservationQueries queries, ReservationService 
                 ReservationStatus.Cancelled => "Reservation cancelled.",
                 _ => "Reservation released."
             };
-            return RedirectToPage(InventoryRoutes.ReservationDetails, new { id = Id, q = Search, itemId = ItemId, view = View, sort = Sort });
+            return RedirectToPage(InventoryRoutes.ReservationDetails, new
+            {
+                id = Id, q = Search, itemId = ItemId, view = View, sort = Sort,
+                catalogSearch = CatalogSearch, fromLowStock = FromLowStock
+            });
         }
 
         if (result.Status == CommandStatus.NotFound || !await LoadAsync(cancellationToken))

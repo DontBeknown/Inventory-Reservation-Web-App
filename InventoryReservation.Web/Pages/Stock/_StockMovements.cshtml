@@ -1,0 +1,36 @@
+@model InventoryReservation.Web.Pages.Stock.StockMovementList
+@using InventoryReservation.Web.Stock.Contracts
+@using System.Globalization
+@inject StockroomClock Clock
+
+<p class="field-hint">Times shown in @Clock.TimeZoneId.</p>
+<ul class="list-unstyled" role="list" aria-label="Stock movements">
+    @foreach (var movement in Model.Movements)
+    {
+        var localTime = Clock.ToLocal(movement.RecordedAtUtc);
+        <li class="panel mb-2" id="movement-@movement.Id" tabindex="-1">
+            <div class="row g-2 align-items-start">
+                <div class="col-8 col-lg-3 fw-semibold">@movement.ActionLabel</div>
+                <div class="col-4 col-lg-1 text-end text-lg-start fw-semibold">
+                    @movement.QuantityChange.ToString("+0;-0;0", CultureInfo.InvariantCulture)
+                </div>
+                <div class="col-12 col-lg-3">
+                    <time datetime="@localTime.ToString("O", CultureInfo.InvariantCulture)">@localTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</time>
+                </div>
+                <div class="col-12 col-lg-2">@movement.StaffName</div>
+                <div class="col-12 col-lg-3">
+                    @if (movement.ReservationId is int reservationId)
+                    {
+                        <a asp-page="@InventoryRoutes.ReservationDetails" asp-route-id="@reservationId"
+                           asp-route-historyMovementId="@movement.Id" asp-route-catalogSearch="@Model.Search"
+                           asp-route-fromLowStock="@Model.FromLowStock">Reservation #@reservationId</a>
+                    }
+                    else
+                    {
+                        @movement.Reason
+                    }
+                </div>
+            </div>
+        </li>
+    }
+</ul>

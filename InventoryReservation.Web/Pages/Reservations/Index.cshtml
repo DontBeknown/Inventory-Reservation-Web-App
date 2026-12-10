@@ -19,7 +19,7 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
         <strong>Item filter</strong>
         <span>@item.Name · @item.Sku</span>
-        <a asp-page="Index" asp-route-view="@Model.View" asp-route-q="@Model.Search" asp-route-sort="@Model.Sort"
+        <a asp-page="Index" asp-route-view="@Model.View" asp-route-q="@Model.Search" asp-route-sort="@Model.SortKey"
            class="btn btn-outline-secondary">Show all items</a>
     </div>
 }
@@ -75,6 +75,7 @@ else
             }
             else
             {
+                <p class="field-hint">Overdue reservations stay open and their units stay reserved.</p>
                 @await Html.PartialAsync("_ReservationTable", (Model, Model.Overdue, "Overdue"))
             }
         </section>

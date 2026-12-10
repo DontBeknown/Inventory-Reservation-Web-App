@@ -19,6 +19,7 @@
                     var page = ViewContext.RouteData.Values["page"]?.ToString();
                     <nav aria-label="Stockroom">
                         <a asp-area="" asp-page="/Catalog/Index" aria-current="@(page?.StartsWith("/Catalog/", StringComparison.Ordinal) == true ? "page" : null)">Catalog</a>
+                        <a asp-area="" asp-page="/Reservations/Index" aria-current="@(page?.StartsWith("/Reservations/", StringComparison.Ordinal) == true ? "page" : null)">Pickup queue</a>
                         <a asp-area="" asp-page="/LowStock/Index" aria-current="@(page == "/LowStock/Index" ? "page" : null)">Low stock</a>
                     </nav>
                 }

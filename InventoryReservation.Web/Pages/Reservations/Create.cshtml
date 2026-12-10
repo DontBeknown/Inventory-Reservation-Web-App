@@ -6,7 +6,8 @@
 }
 
 <div class="back-link">
-    <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@Model.Item.Id" asp-route-q="@Model.Search">Back to item</a>
+    <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@Model.Item.Id" asp-route-q="@Model.Search"
+       asp-route-fromLowStock="@Model.FromLowStock">Back to item</a>
 </div>
 <h1>Reserve stock</h1>
 <section class="panel item-panel" aria-labelledby="reserve-item">
@@ -15,7 +16,8 @@
     <p class="mb-0"><strong>@Model.Item.Balance.Available available</strong></p>
 </section>
 
-<form method="post" asp-page="Create" asp-route-itemId="@Model.Item.Id" asp-route-q="@Model.Search" class="form-panel">
+<form method="post" asp-page="Create" asp-route-itemId="@Model.Item.Id" asp-route-q="@Model.Search"
+      asp-route-fromLowStock="@Model.FromLowStock" class="form-panel">
     <input asp-for="Input.OperationId" type="hidden" />
     <div asp-validation-summary="All" class="form-error" role="alert"></div>
     <div class="field">

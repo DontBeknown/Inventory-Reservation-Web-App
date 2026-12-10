@@ -1,8 +1,13 @@
 @page
 @model InventoryReservation.Web.Pages.Stock.ReceiveModel
+@using InventoryReservation.Web.Stock.Contracts
 @{
     ViewData["Title"] = "Receive stock";
 }
 
+<div class="back-link">
+    <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@Model.Item.Id" asp-route-q="@Model.Search"
+       asp-route-fromLowStock="@Model.FromLowStock">Back to item</a>
+</div>
 <h1>Receive stock</h1>
 <partial name="_StockWriteForm" model="Model" />

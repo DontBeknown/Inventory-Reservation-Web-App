@@ -15,6 +15,9 @@ public sealed class CreateModel(ReservationQueries queries, ReservationService s
     [BindProperty(SupportsGet = true, Name = "q")]
     public string? Search { get; set; }
 
+    [BindProperty(SupportsGet = true)]
+    public bool FromLowStock { get; set; }
+
     [BindProperty]
     public ReservationForm Input { get; set; } = new();
 
@@ -72,7 +75,8 @@ public sealed class CreateModel(ReservationQueries queries, ReservationService s
         if (result.Status == CommandStatus.Saved)
         {
             TempData["ReservationNotice"] = $"Reservation #{result.RecordId} saved.";
-            return RedirectToPage(InventoryRoutes.ReservationDetails, new { id = result.RecordId, itemId = ItemId });
+            return RedirectToPage(InventoryRoutes.ReservationDetails,
+                new { id = result.RecordId, itemId = ItemId, catalogSearch = Search, fromLowStock = FromLowStock });
         }
 
         if (result.Status == CommandStatus.Conflict)

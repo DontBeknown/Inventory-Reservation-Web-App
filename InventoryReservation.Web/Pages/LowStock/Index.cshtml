@@ -14,13 +14,14 @@ else
 {
     <div class="stock-table-container">
         <table class="stock-table worklist-table" role="table" aria-label="Low-stock worklist">
-            <colgroup><col class="item-column" /><col span="3" /></colgroup>
+            <colgroup><col class="item-column" /><col span="4" /></colgroup>
             <thead role="rowgroup">
                 <tr role="row">
                     <th scope="col" role="columnheader">Item</th>
                     <th scope="col" role="columnheader">SKU</th>
                     <th scope="col" role="columnheader" class="quantity">Available</th>
                     <th scope="col" role="columnheader" class="quantity">Reorder point</th>
+                    <th scope="col" role="columnheader">Reservations</th>
                 </tr>
             </thead>
             <tbody role="rowgroup">
@@ -33,6 +34,9 @@ else
                         <td role="cell"><span class="mobile-label">SKU</span>@item.Sku</td>
                         <td role="cell" class="quantity"><span class="mobile-label">Available</span><strong class="stock-low">@item.Balance.Available</strong></td>
                         <td role="cell" class="quantity"><span class="mobile-label">Reorder point</span>@item.ReorderPoint</td>
+                        <td role="cell" class="worklist-reservations">
+                            <a asp-page="@InventoryRoutes.PickupQueue" asp-route-itemId="@item.Id">Open reservations</a>
+                        </td>
                     </tr>
                 }
             </tbody>

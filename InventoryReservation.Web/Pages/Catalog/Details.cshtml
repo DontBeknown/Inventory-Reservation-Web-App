@@ -1,5 +1,7 @@
 @page
 @model InventoryReservation.Web.Pages.Catalog.DetailsModel
+@using InventoryReservation.Web.Pages.Stock
+@using InventoryReservation.Web.Stock.Contracts
 @{
     ViewData["Title"] = Model.Item.Name;
     var item = Model.Item;
@@ -40,7 +42,12 @@
     </dl>
 
     <dl class="stock-metrics">
-        <div><dt>Available</dt><dd>@item.Balance.Available</dd></div>
+        <div>
+            <dt>Available</dt>
+            <dd>@item.Balance.Available</dd>
+            <a class="btn btn-primary mt-2" asp-page="@InventoryRoutes.CreateReservation" asp-route-itemId="@item.Id"
+               asp-route-q="@Model.Search" asp-route-fromLowStock="@Model.FromLowStock">Reserve</a>
+        </div>
         <div><dt>On hand</dt><dd>@item.Balance.OnHand</dd></div>
         <div><dt>Reserved</dt><dd>@item.Balance.Reserved</dd></div>
         @if (item.Balance.Shortage > 0)
@@ -50,8 +57,16 @@
     </dl>
     @if (item.Balance.Shortage > 0)
     {
-        <p class="mb-0">A shortage blocks new reservations until stock becomes available.</p>
+        <p>A shortage blocks new reservations until stock becomes available.</p>
     }
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-page="@InventoryRoutes.Receive" asp-route-itemId="@item.Id"
+           asp-route-q="@Model.Search" asp-route-fromLowStock="@Model.FromLowStock">Receive stock</a>
+        <a class="btn btn-outline-secondary" asp-page="@InventoryRoutes.Count" asp-route-itemId="@item.Id"
+           asp-route-q="@Model.Search" asp-route-fromLowStock="@Model.FromLowStock">Record shelf count</a>
+        <a class="btn btn-outline-secondary" asp-page="@InventoryRoutes.History" asp-route-itemId="@item.Id"
+           asp-route-q="@Model.Search" asp-route-fromLowStock="@Model.FromLowStock">Stock history</a>
+    </div>
 </section>
 
 @if (Model.OpeningCount is { } opening && Model.OpeningLocalTime is { } recorded)
@@ -63,5 +78,13 @@
             <div><dt>Recorded by</dt><dd>@opening.StaffName</dd></div>
             <div><dt>Recorded at</dt><dd><time datetime="@opening.RecordedAtUtc.ToString("O")">@recorded.ToString("dd MMM yyyy HH:mm zzz")</time></dd></div>
         </dl>
+    </section>
+}
+
+@if (Model.Movements.Count > 0)
+{
+    <section aria-labelledby="recent-movements">
+        <h2 id="recent-movements" class="h5">Recent stock movements</h2>
+        <partial name="/Pages/Stock/_StockMovements.cshtml" model="new StockMovementList(Model.Movements, Model.Search, Model.FromLowStock)" />
     </section>
 }

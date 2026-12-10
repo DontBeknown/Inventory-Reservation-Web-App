@@ -1,6 +1,8 @@
 using InventoryReservation.Web.Areas.Identity;
 using InventoryReservation.Web.Catalog;
 using InventoryReservation.Web.Data;
+using InventoryReservation.Web.Reservations;
+using InventoryReservation.Web.Stock;
 using InventoryReservation.Web.Stock.Contracts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +27,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<StockroomClock>();
 builder.Services.AddScoped<ItemWriteTransaction>();
 builder.Services.AddCatalog();
+builder.Services.AddReservations();
+builder.Services.AddStock();
 builder.Services.AddSingleton(services => TimeZoneInfo.FindSystemTimeZoneById(
     services.GetRequiredService<IConfiguration>()["Stockroom:TimeZone"]
         ?? throw new InvalidOperationException("Configure Stockroom:TimeZone with the stockroom's time zone.")));

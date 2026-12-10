@@ -11,8 +11,16 @@
 }
 
 <div class="back-link">
-    <a asp-page="@InventoryRoutes.PickupQueue" asp-route-q="@Model.Search" asp-route-itemId="@Model.ItemId"
-       asp-route-view="@Model.View" asp-route-sort="@Model.Sort">Back to pickup queue</a>
+    @if (Model.HistoryMovementId is int movementId)
+    {
+        <a asp-page="@InventoryRoutes.History" asp-route-itemId="@item.Id" asp-route-q="@Model.CatalogSearch"
+           asp-route-fromLowStock="@Model.FromLowStock" asp-fragment="@($"movement-{movementId}")">Back to stock history</a>
+    }
+    else
+    {
+        <a asp-page="@InventoryRoutes.PickupQueue" asp-route-q="@Model.Search" asp-route-itemId="@Model.ItemId"
+           asp-route-view="@Model.View" asp-route-sort="@Model.Sort">Back to pickup queue</a>
+    }
 </div>
 <h1>Reservation #@hold.Id</h1>
 
@@ -23,7 +31,10 @@
 <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
 
 <section class="panel item-panel" aria-labelledby="reservation-item">
-    <h2 id="reservation-item">@item.Name</h2>
+    <h2 id="reservation-item">
+        <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@item.Id" asp-route-q="@Model.CatalogSearch"
+           asp-route-fromLowStock="@Model.FromLowStock">@item.Name</a>
+    </h2>
     <dl class="item-metadata">
         <div><dt>SKU</dt><dd>@item.Sku</dd></div>
         <div><dt>Shelf</dt><dd>@item.ShelfLocation</dd></div>
@@ -78,19 +89,22 @@
         <h2 id="close-actions" class="h5">Close reservation</h2>
         <div class="d-flex flex-wrap gap-4">
             <form method="post" asp-page="Details" asp-page-handler="Pickup" asp-route-id="@hold.Id" asp-route-q="@Model.Search"
-                  asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort">
+                  asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort"
+                  asp-route-catalogSearch="@Model.CatalogSearch" asp-route-fromLowStock="@Model.FromLowStock">
                 <p id="pickup-effect">Removes @hold.Quantity from on hand and reserved.</p>
                 <button type="submit" class="btn btn-primary" aria-describedby="pickup-effect">Confirm pickup</button>
             </form>
             <form method="post" asp-page="Details" asp-page-handler="Cancel" asp-route-id="@hold.Id" asp-route-q="@Model.Search"
-                  asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort">
+                  asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort"
+                  asp-route-catalogSearch="@Model.CatalogSearch" asp-route-fromLowStock="@Model.FromLowStock">
                 <p id="cancel-effect">Frees @hold.Quantity reserved. On hand stays the same.</p>
                 <button type="submit" class="btn btn-outline-secondary" aria-describedby="cancel-effect">Cancel reservation</button>
             </form>
             @if (Model.Overdue)
             {
                 <form method="post" asp-page="Details" asp-page-handler="Release" asp-route-id="@hold.Id" asp-route-q="@Model.Search"
-                      asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort">
+                      asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort"
+                      asp-route-catalogSearch="@Model.CatalogSearch" asp-route-fromLowStock="@Model.FromLowStock">
                     <p id="release-effect">Frees @hold.Quantity overdue units. On hand stays the same.</p>
                     <button type="submit" class="btn btn-outline-secondary" aria-describedby="release-effect">Release reservation</button>
                 </form>
