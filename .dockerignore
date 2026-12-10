@@ -1,0 +1,9 @@
+**
+!InventoryReservation.Web/
+!InventoryReservation.Web/**
+**/[Bb]in
+**/[Oo]bj
+**/.vs
+**/.env
+**/.env.*
+**/*.user

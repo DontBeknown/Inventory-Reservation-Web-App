@@ -1,0 +1,100 @@
+name: Stockroom CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, test, and smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_USER: stockroom_ci
+      POSTGRES_PASSWORD: stockroom-ci-only
+      POSTGRES_DB: stockroom_ci
+      Stockroom__TimeZone: Asia/Bangkok
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: ${{ env.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ env.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ env.POSTGRES_DB }}
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U stockroom_ci -d stockroom_ci"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore tools and packages
+        run: |
+          dotnet tool restore
+          dotnet restore InventoryReservation.slnx
+
+      - name: Build
+        run: dotnet build InventoryReservation.slnx --configuration Release --no-restore
+
+      - name: Migrate the fresh database
+        env:
+          POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          export ConnectionStrings__Stockroom="Host=127.0.0.1;Port=$POSTGRES_PORT;Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD"
+          dotnet ef database update --project InventoryReservation.Web --configuration Release --no-build
+
+      - name: Run xUnit tests
+        env:
+          POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          export STOCKROOM_TEST_POSTGRES="Host=127.0.0.1;Port=$POSTGRES_PORT;Database=postgres;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD"
+          dotnet test InventoryReservation.slnx --configuration Release --no-build
+
+      - name: Build the web image
+        run: docker build --tag stockroom-ci .
+
+      - name: Smoke-test the web image
+        env:
+          POSTGRES_NETWORK: ${{ job.services.postgres.network }}
+        run: |
+          export ConnectionStrings__Stockroom="Host=postgres;Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD"
+          docker run --detach --name stockroom-ci --network "$POSTGRES_NETWORK" \
+            --publish 127.0.0.1:18080:8080 --env ConnectionStrings__Stockroom \
+            --env Stockroom__TimeZone stockroom-ci
+
+          login_url=http://127.0.0.1:18080/Identity/Account/Login
+          login_page="$RUNNER_TEMP/stockroom-login.html"
+          cookies="$RUNNER_TEMP/stockroom-cookies.txt"
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
+            --max-time 5 --output "$login_page" --cookie-jar "$cookies" "$login_url"
+          grep -Fq 'Staff sign-in' "$login_page"
+
+          # Attempting to sign in as a missing user exercises the migrated Identity tables.
+          token=$(sed -n 's/.*name="__RequestVerificationToken"[^>]*value="\([^"]*\)".*/\1/p' "$login_page")
+          test -n "$token"
+          curl --fail --silent --show-error --max-time 15 --cookie "$cookies" \
+            --data-urlencode "__RequestVerificationToken=$token" \
+            --data-urlencode 'Email=missing@example.test' --data-urlencode 'Password=ci-smoke-only' \
+            --output "$login_page" "$login_url"
+          grep -Fq 'Sign-in failed. Check your credentials' "$login_page"
+
+      - name: Collect container logs and clean up
+        if: always()
+        run: |
+          if docker container inspect stockroom-ci >/dev/null 2>&1; then
+            docker logs stockroom-ci
+            docker rm --force stockroom-ci
+          fi
