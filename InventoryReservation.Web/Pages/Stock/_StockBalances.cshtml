@@ -1,0 +1,23 @@
+@model InventoryReservation.Web.Stock.Contracts.ItemBalance
+
+<dl class="stock-metrics mb-0">
+    <div>
+        <dt>On hand</dt>
+        <dd>@Model.OnHand</dd>
+    </div>
+    <div>
+        <dt>Reserved</dt>
+        <dd>@Model.Reserved</dd>
+    </div>
+    <div>
+        <dt>Available</dt>
+        <dd>@Model.Available</dd>
+    </div>
+    @if (Model.Shortage > 0)
+    {
+        <div class="stock-shortage">
+            <dt>Shortage</dt>
+            <dd>@Model.Shortage</dd>
+        </div>
+    }
+</dl>

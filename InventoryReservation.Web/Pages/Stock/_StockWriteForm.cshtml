@@ -1,0 +1,41 @@
+@model InventoryReservation.Web.Pages.Stock.StockWritePage
+@using InventoryReservation.Web.Stock
+@{
+    var formPage = Model.IsReceipt ? "Receive" : "Count";
+    string? FieldInvalid(string field) => ViewData.ModelState[field]?.Errors.Count > 0 ? "true" : null;
+}
+
+<section class="panel item-panel" aria-labelledby="item-name">
+    <h2 id="item-name">@Model.Item.Name</h2>
+    <p class="field-hint">@Model.Item.Sku · Shelf @Model.Item.ShelfLocation</p>
+    <partial name="_StockBalances" model="Model.Item.Balance" />
+    @if (Model.RequiresReview)
+    {
+        <p class="form-error mb-0" role="alert">Stock changed while this form was open. Review the current balance above before saving the shelf count.</p>
+    }
+</section>
+
+<form method="post" asp-page="@formPage" asp-route-itemId="@Model.Item.Id" asp-route-q="@Model.Search" asp-route-fromLowStock="@Model.FromLowStock" class="form-panel">
+    <div asp-validation-summary="All" class="form-error" role="alert"></div>
+    @if (Model.IsReceipt)
+    {
+        <input asp-for="OperationId" type="hidden" />
+    }
+    else
+    {
+        <input asp-for="ExpectedRevision" type="hidden" />
+    }
+    <div class="field">
+        <label asp-for="Input.Quantity" class="form-label">@(Model.IsReceipt ? "Units received" : "Units counted")</label>
+        <input asp-for="Input.Quantity" type="text" inputmode="numeric" class="form-control" required
+               aria-describedby="quantity-error" aria-invalid="@FieldInvalid("Input.Quantity")" />
+        <span asp-validation-for="Input.Quantity" id="quantity-error" class="form-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Input.Reason" class="form-label">@(Model.IsReceipt ? "Reason or reference" : "Reason")</label>
+        <textarea asp-for="Input.Reason" class="form-control" required maxlength="@StockInput.ReasonLength" rows="3"
+                  aria-describedby="reason-error" aria-invalid="@FieldInvalid("Input.Reason")"></textarea>
+        <span asp-validation-for="Input.Reason" id="reason-error" class="form-error"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">@(Model.IsReceipt ? "Save receipt" : Model.RequiresReview ? "Save reviewed count" : "Save shelf count")</button>
+</form>
