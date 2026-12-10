@@ -1,0 +1,225 @@
+name: Release hosted demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      compatibility_checked:
+        description: I recorded the schema compatibility or rollback rehearsal
+        type: boolean
+        required: true
+        default: false
+      rollback_commit:
+        description: Previously verified compatible full SHA (blank for a release)
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: stockroom-hosted-demo
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: hosted-demo
+    env:
+      RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+      Stockroom__TimeZone: ${{ vars.STOCKROOM_TIME_ZONE }}
+    steps:
+      - name: Require successful CI for the exact main revision
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROLLBACK_COMMIT: ${{ inputs.rollback_commit }}
+          COMPATIBILITY_CHECKED: ${{ inputs.compatibility_checked }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main || "$COMPATIBILITY_CHECKED" != true ]]; then
+            echo 'Dispatch from main after recording the compatibility rehearsal.' >&2
+            exit 1
+          fi
+          sha="$GITHUB_SHA"
+          mode=release
+          if [[ -n "$ROLLBACK_COMMIT" ]]; then
+            sha="$ROLLBACK_COMMIT"
+            mode=rollback
+          fi
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'Enter the full lowercase commit SHA.' >&2
+            exit 1
+          fi
+          runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+            -f head_sha="$sha" -f branch=main -f event=push -F per_page=1)
+          if ! jq -e --arg sha "$sha" \
+            '.workflow_runs[0] | .head_sha == $sha and .head_branch == "main" and .event == "push" and .status == "completed" and .conclusion == "success"' \
+            <<< "$runs" >/dev/null; then
+            echo "The latest main CI run for $sha must have succeeded." >&2
+            exit 1
+          fi
+          printf 'sha=%s\nmode=%s\n' "$sha" "$mode" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify release target and Render settings
+        id: service
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          EMAIL: ${{ secrets.DEMO_SMOKE_EMAIL }}
+          PASSWORD: ${{ secrets.DEMO_SMOKE_PASSWORD }}
+        run: |
+          git merge-base --is-ancestor "$SHA" "$GITHUB_SHA"
+          if [[ ! "$RENDER_SERVICE_ID" =~ ^srv-[a-z0-9]+$ || -z "$RENDER_API_KEY" ||
+                -z "$EMAIL" || -z "$PASSWORD" || -z "$Stockroom__TimeZone" ]]; then
+            echo 'Configure the hosted-demo environment in docs/HOSTED-DEMO.md.' >&2
+            exit 1
+          fi
+          service=$(curl -fsS --retry 3 --max-time 20 -H "Authorization: Bearer $RENDER_API_KEY" \
+            "https://api.render.com/v1/services/$RENDER_SERVICE_ID")
+          if ! jq -e --arg repo "https://github.com/$GITHUB_REPOSITORY" '
+            .type == "web_service" and .branch == "main" and .serviceDetails.plan == "free" and
+            .serviceDetails.runtime == "docker" and
+            (.autoDeployTrigger // (if .autoDeploy == "no" then "off" else "" end)) == "off" and
+            (.repo | ascii_downcase | sub("\\.git$"; "")) == ($repo | ascii_downcase)
+          ' <<< "$service" >/dev/null; then
+            echo 'Use a Render Free web service for this repository on main with Auto-Deploy off.' >&2
+            exit 1
+          fi
+          url=$(jq -er '.serviceDetails.url' <<< "$service")
+          [[ "$url" =~ ^https://[a-z0-9-]+\.onrender\.com$ ]]
+          deploys=$(curl -fsS --retry 3 --max-time 20 -H "Authorization: Bearer $RENDER_API_KEY" \
+            "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys?limit=20")
+          jq -e 'type == "array"' <<< "$deploys" >/dev/null
+          if jq -e 'any(.[]; .deploy.status | IN("created", "queued", "build_in_progress", "pre_deploy_in_progress", "update_in_progress"))' \
+            <<< "$deploys" >/dev/null; then
+            echo 'A Render deployment is already in progress.' >&2
+            exit 1
+          fi
+          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: steps.target.outputs.mode == 'release'
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore and build the exact release revision
+        if: steps.target.outputs.mode == 'release'
+        run: |
+          dotnet tool restore
+          dotnet build InventoryReservation.Web --configuration Release
+
+      - name: Apply demo migrations over verified TLS
+        if: steps.target.outputs.mode == 'release'
+        env:
+          NEON_HOST: ${{ vars.NEON_DEMO_HOST }}
+          PGPASSWORD: ${{ secrets.NEON_DEMO_MIGRATION_PASSWORD }}
+        run: |
+          if [[ ! "$NEON_HOST" =~ ^ep-[a-z0-9-]+(\.[a-z0-9-]+)+\.neon\.tech$ ||
+                "$NEON_HOST" == *-pooler.* || -z "$PGPASSWORD" ]]; then
+            echo 'Configure the direct Neon demo host and migration password.' >&2
+            exit 1
+          fi
+          export ConnectionStrings__Stockroom="Host=$NEON_HOST;Database=stockroom_demo;Username=stockroom_demo_migrator;SSL Mode=VerifyFull;Timeout=30"
+          dotnet ef database update --project InventoryReservation.Web --configuration Release --no-build
+
+      - name: Deploy and verify the exact revision in Render
+        id: deployed
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+        run: |
+          api="https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys"
+          auth="Authorization: Bearer $RENDER_API_KEY"
+          prior=$(curl -fsS --retry 3 --max-time 20 -H "$auth" "$api?limit=20" | jq -c '[.[].deploy.id]')
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          code=$(curl -fsS --max-time 30 -H "$auth" -H 'Content-Type: application/json' \
+            --data "$(jq -cn --arg sha "$SHA" '{commitId: $sha}')" -o "$body" -w '%{http_code}' "$api")
+          id=
+          case "$code" in
+            201) id=$(jq -er '.id' "$body"); [[ "$id" =~ ^dep-[a-z0-9]+$ ]] ;;
+            202) echo 'Render queued the request. Looking up the deployment ID.' ;;
+            *) echo "Unexpected Render HTTP status $code." >&2; exit 1 ;;
+          esac
+          end=$((SECONDS + 1200))
+          while (( SECONDS < end )); do
+            if [[ -z "$id" ]]; then
+              matches=$(curl -fsS --retry 3 --max-time 20 -H "$auth" "$api?limit=20" |
+                jq -c --arg sha "$SHA" --argjson prior "$prior" \
+                  '[.[].deploy | select(.commit.id == $sha and .trigger == "api") | .id | select(. as $id | ($prior | index($id)) == null)]')
+              case "$(jq 'length' <<< "$matches")" in
+                0) sleep 15; continue ;;
+                1) id=$(jq -er '.[0]' <<< "$matches"); [[ "$id" =~ ^dep-[a-z0-9]+$ ]] ;;
+                *) echo 'Multiple new Render deployments match the target. Inspect Render before retrying.' >&2; exit 1 ;;
+              esac
+            fi
+            deploy=$(curl -fsS --retry 3 --max-time 20 -H "$auth" "$api/$id")
+            status=$(jq -er '.status' <<< "$deploy")
+            case "$status" in
+              live)
+                jq -e --arg sha "$SHA" '.commit.id == $sha' <<< "$deploy" >/dev/null
+                printf 'Render reports %s live for %s.\n' "$id" "$SHA"
+                printf 'id=%s\n' "$id" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+              created|queued|build_in_progress|pre_deploy_in_progress|update_in_progress) sleep 15 ;;
+              *) echo "Render deployment reported state $status." >&2; exit 1 ;;
+            esac
+          done
+          echo "Timed out waiting for Render to deploy $SHA. Check Render before retrying." >&2
+          exit 1
+
+      - name: Verify HTTPS staff sign-in and Catalog
+        env:
+          BASE_URL: ${{ steps.service.outputs.url }}
+          EMAIL: ${{ secrets.DEMO_SMOKE_EMAIL }}
+          PASSWORD: ${{ secrets.DEMO_SMOKE_PASSWORD }}
+        run: |
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -f "$tmp/cookies" "$tmp/login" "$tmp/password" "$tmp/catalog"; rmdir "$tmp"' EXIT
+          login="$BASE_URL/Identity/Account/Login"
+          for attempt in {1..12}; do
+            if curl -fsS --max-time 15 -c "$tmp/cookies" -o "$tmp/login" "$login" \
+              && grep -Fq 'Staff sign-in' "$tmp/login"; then
+              break
+            fi
+            if [[ "$attempt" == 12 ]]; then
+              echo 'The hosted sign-in page did not become ready.' >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          token=$(sed -n 's/.*name="__RequestVerificationToken"[^>]*value="\([^"]*\)".*/\1/p' "$tmp/login")
+          [[ -n "$token" ]]
+          printf '%s' "$PASSWORD" > "$tmp/password"
+          status=$(curl -fsS --max-time 25 -o /dev/null -w '%{http_code}' \
+            -b "$tmp/cookies" -c "$tmp/cookies" --data-urlencode "__RequestVerificationToken=$token" \
+            --data-urlencode "Email=$EMAIL" --data-urlencode "Password@$tmp/password" "$login")
+          if [[ "$status" != 302 ]] ||
+            ! awk '$4 == "TRUE" && $6 == ".AspNetCore.Identity.Application" { found = 1 } END { exit !found }' "$tmp/cookies"; then
+            echo 'Staff sign-in failed or did not issue a secure cookie.' >&2
+            exit 1
+          fi
+          curl -fsS --max-time 25 -b "$tmp/cookies" -o "$tmp/catalog" "$BASE_URL/Catalog"
+          grep -Fq '<h1>Catalog</h1>' "$tmp/catalog"
+
+      - name: Record verified revision
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          MODE: ${{ steps.target.outputs.mode }}
+          DEPLOY_ID: ${{ steps.deployed.outputs.id }}
+          BASE_URL: ${{ steps.service.outputs.url }}
+        run: |
+          printf 'Verified %s of **%s**, Render deployment **%s**.\n\n%s\n' \
+            "$MODE" "$SHA" "$DEPLOY_ID" "$BASE_URL" >> "$GITHUB_STEP_SUMMARY"
