@@ -1,0 +1,22 @@
+{
+  "name": "Stockroom demo",
+  "dockerComposeFile": ["../compose.yml", "compose.devcontainer.yml"],
+  "service": "workspace",
+  "runServices": ["workspace", "postgres"],
+  "workspaceFolder": "/workspaces/stockroom",
+  "remoteUser": "app",
+  "forwardPorts": [5080],
+  "portsAttributes": {
+    "5080": {
+      "label": "Stockroom demo",
+      "onAutoForward": "notify",
+      "requireLocalPort": true
+    }
+  },
+  "shutdownAction": "stopCompose",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-dotnettools.csharp"]
+    }
+  }
+}

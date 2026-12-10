@@ -1,0 +1,16 @@
+name: stockroom-dev
+services:
+  postgres:
+    ports: !reset []
+  workspace:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    command: sleep infinity
+    init: true
+    volumes:
+      - .:/workspaces/stockroom
+    environment:
+      ConnectionStrings__Stockroom: "Host=postgres;Port=5432;Database=stockroom_demo;Username=stockroom_local;Password=stockroom-local-only"
+      Stockroom__TimeZone: Asia/Bangkok
+    depends_on:
+      postgres:
+        condition: service_healthy

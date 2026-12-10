@@ -2,6 +2,18 @@
 
 A staff-only inventory app for one stockroom. Staff can find an item and its shelf location, reserve units for an employee, confirm pickup, receive stock, record a shelf count, and review stock history and low stock.
 
+## Run the demo in a VS Code Dev Container
+
+Install Docker with a current Compose plugin, VS Code, and the [Dev Containers extension](https://code.visualstudio.com/docs/devcontainers/containers). Open the repository in VS Code and choose **Dev Containers: Reopen in Container** from the Command Palette. The container supplies the .NET SDK. If a manual app instance is running, stop it to free local port 5080.
+
+Open a terminal in VS Code and run:
+
+```bash
+bash scripts/dev.sh --demo
+```
+
+Open [the forwarded app](http://localhost:5080) and sign in as `demo@stockroom.example` with the fictional password `Stockroom-demo!42`. The command waits for PostgreSQL, applies pending migrations, and prepares the sample data. Press **Ctrl+C** in the terminal to stop the app. Reopening or rebuilding the container preserves the demo database and your edits in its Compose volume. The container demo has its own PostgreSQL volume. The manual setup below uses the host's local Compose services.
+
 ## Run the local demo manually
 
 Use the .NET 10 SDK with the latest servicing patch and Docker Compose. From the repository root in PowerShell:
