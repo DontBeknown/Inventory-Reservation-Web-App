@@ -1,14 +1,23 @@
 using InventoryReservation.Web.Areas.Identity;
 using InventoryReservation.Web.Catalog;
 using InventoryReservation.Web.Data;
+using InventoryReservation.Web.Demo;
 using InventoryReservation.Web.Reservations;
 using InventoryReservation.Web.Stock;
 using InventoryReservation.Web.Stock.Contracts;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-var provisionStaff = args.Length == 2 && args[0] == "--provision-staff";
-var builder = WebApplication.CreateBuilder(provisionStaff ? [] : args);
+var command = args.FirstOrDefault();
+var provisionStaff = command == "--provision-staff";
+var setupDemo = command == "--setup-demo";
+if ((provisionStaff && args.Length != 2) || (setupDemo && args.Length != 1))
+{
+    Console.Error.WriteLine("Use --provision-staff <email> or --setup-demo.");
+    return 1;
+}
+
+var builder = WebApplication.CreateBuilder(provisionStaff || setupDemo ? [] : args);
 
 builder.Services.AddDbContext<StockroomDbContext>((services, options) =>
     options.UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Stockroom")
@@ -35,6 +44,9 @@ builder.Services.AddSingleton(services => TimeZoneInfo.FindSystemTimeZoneById(
 
 var app = builder.Build();
 _ = app.Services.GetRequiredService<TimeZoneInfo>();
+
+if (setupDemo)
+    return await DemoCommand.RunAsync(app);
 
 if (provisionStaff)
 {
