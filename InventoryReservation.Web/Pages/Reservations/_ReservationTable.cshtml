@@ -1,0 +1,87 @@
+@using InventoryReservation.Web.Reservations
+@model (InventoryReservation.Web.Pages.Reservations.IndexModel Queue, List<ReservationRow> Rows, string Group)
+@{
+    var columns = new List<(string Key, string Label)>
+    {
+        ("requester", "Requester"),
+        ("id", "Reservation"),
+        ("item", "Item"),
+        ("quantity", "Quantity"),
+        ("deadline", "Pickup deadline"),
+        ("status", "Status")
+    };
+    if (Model.Queue.Closed)
+    {
+        columns.Add(("closer", "Closed by"));
+        columns.Add(("closed", "Closed at"));
+    }
+}
+
+<div class="stock-table-container">
+    <table class="stock-table" role="table" aria-label="@Model.Group reservations">
+        <colgroup><col class="item-column" /><col span="@(columns.Count - 1)" /></colgroup>
+        <thead role="rowgroup">
+            <tr role="row">
+                @foreach (var (key, label) in columns)
+                {
+                    var direction = Model.Queue.SortDirection(key);
+                    <th scope="col" role="columnheader" aria-sort="@direction" class="@(key == "quantity" ? "quantity" : null)">
+                        @if (key == "status" && !Model.Queue.Closed)
+                        {
+                            @label
+                        }
+                        else
+                        {
+                            <a asp-page="Index" asp-route-q="@Model.Queue.Search" asp-route-itemId="@Model.Queue.ItemId"
+                               asp-route-view="@Model.Queue.View" asp-route-sort="@(direction == "ascending" ? $"-{key}" : key)">
+                                @label
+                                @if (direction is not null)
+                                {
+                                    <span aria-hidden="true">@(direction == "ascending" ? "↑" : "↓")</span>
+                                }
+                            </a>
+                        }
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody role="rowgroup">
+            @foreach (var row in Model.Rows)
+            {
+                <tr role="row">
+                    <th scope="row" role="rowheader">
+                        <a asp-page="Details" asp-route-id="@row.Id" asp-route-q="@Model.Queue.Search"
+                           asp-route-itemId="@Model.Queue.ItemId" asp-route-view="@Model.Queue.View" asp-route-sort="@Model.Queue.SortKey">@row.RequesterName</a>
+                    </th>
+                    <td role="cell"><span class="mobile-label">Reservation</span>#@row.Id</td>
+                    <td role="cell"><span class="mobile-label">Item</span>@row.ItemName <span class="text-muted">(@row.ItemSku)</span></td>
+                    <td role="cell" class="quantity"><span class="mobile-label">Quantity</span>@row.Quantity</td>
+                    <td role="cell"><span class="mobile-label">Pickup deadline</span>
+                        <time datetime="@row.DeadlineUtc.ToString("O")">@Model.Queue.DisplayTime(row.DeadlineUtc)</time>
+                    </td>
+                    <td role="cell">
+                        <span class="mobile-label">Status</span>
+                        @if (Model.Group == "Overdue")
+                        {
+                            <span class="stock-low">Overdue</span>
+                        }
+                        else
+                        {
+                            @(Model.Queue.Closed ? ReservationRow.StatusLabel(row.Status) : Model.Group)
+                        }
+                    </td>
+                    @if (Model.Queue.Closed)
+                    {
+                        <td role="cell"><span class="mobile-label">Closed by</span>@row.ClosedBy</td>
+                        <td role="cell"><span class="mobile-label">Closed at</span>
+                            @if (row.ClosedAtUtc is { } closedAt)
+                            {
+                                <time datetime="@closedAt.ToString("O")">@Model.Queue.DisplayTime(closedAt)</time>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

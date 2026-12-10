@@ -1,0 +1,93 @@
+@page
+@model InventoryReservation.Web.Pages.Reservations.IndexModel
+@{
+    ViewData["Title"] = "Pickup queue";
+    var openSelected = Model.Closed ? null : "page";
+    var closedSelected = Model.Closed ? "page" : null;
+}
+
+<h1>Pickup queue</h1>
+<nav aria-label="Reservation views" class="nav nav-pills gap-2 mb-3">
+    <a asp-page="Index" asp-route-view="open" asp-route-q="@Model.Search" asp-route-itemId="@Model.ItemId"
+       class="nav-link @(!Model.Closed ? "active" : "")" aria-current="@openSelected">Open</a>
+    <a asp-page="Index" asp-route-view="closed" asp-route-q="@Model.Search" asp-route-itemId="@Model.ItemId"
+       class="nav-link @(Model.Closed ? "active" : "")" aria-current="@closedSelected">Closed</a>
+</nav>
+
+@if (Model.FilteredItem is { } item)
+{
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <strong>Item filter</strong>
+        <span>@item.Name · @item.Sku</span>
+        <a asp-page="Index" asp-route-view="@Model.View" asp-route-q="@Model.Search" asp-route-sort="@Model.Sort"
+           class="btn btn-outline-secondary">Show all items</a>
+    </div>
+}
+
+<form method="get" asp-page="Index" class="catalog-search" role="search">
+    <label for="reservation-query" class="form-label">Search by requester, item, or reservation ID</label>
+    @if (Model.ItemId is { } filterId)
+    {
+        <input type="hidden" name="itemId" value="@filterId" />
+    }
+    <input type="hidden" name="view" value="@Model.View" />
+    <input type="hidden" name="sort" value="@Model.SortKey" />
+    <div class="search-controls">
+        <input type="search" id="reservation-query" name="q" value="@Model.Search" class="form-control" />
+        <button type="submit" class="btn btn-primary">Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="Index" asp-route-view="@Model.View" asp-route-itemId="@Model.ItemId" asp-route-sort="@Model.SortKey"
+               class="btn btn-outline-secondary">Clear</a>
+        }
+    </div>
+</form>
+
+@if (Model.ClosedRows.Count + Model.Overdue.Count + Model.Upcoming.Count > 0)
+{
+    <p class="field-hint">Times shown in @Model.TimeZoneId.</p>
+}
+
+@if (Model.Closed)
+{
+    if (Model.ClosedRows.Count > 0)
+    {
+        @await Html.PartialAsync("_ReservationTable", (Model, Model.ClosedRows, "Closed"))
+    }
+    else
+    {
+        <p class="panel">@(string.IsNullOrWhiteSpace(Model.Search) ? "No closed reservations." : "No reservations match your search.")</p>
+    }
+}
+else
+{
+    if (Model.Overdue.Count == 0 && Model.Upcoming.Count == 0)
+    {
+        <p class="panel">@(string.IsNullOrWhiteSpace(Model.Search) ? "No open reservations." : "No reservations match your search.")</p>
+    }
+    else
+    {
+        <section aria-labelledby="overdue-heading" class="mb-4">
+            <h2 id="overdue-heading" class="h4">Overdue</h2>
+            @if (Model.Overdue.Count == 0)
+            {
+                <p class="panel">No overdue reservations.</p>
+            }
+            else
+            {
+                @await Html.PartialAsync("_ReservationTable", (Model, Model.Overdue, "Overdue"))
+            }
+        </section>
+        <section aria-labelledby="upcoming-heading">
+            <h2 id="upcoming-heading" class="h4">Upcoming</h2>
+            @if (Model.Upcoming.Count == 0)
+            {
+                <p class="panel">No upcoming reservations.</p>
+            }
+            else
+            {
+                @await Html.PartialAsync("_ReservationTable", (Model, Model.Upcoming, "Upcoming"))
+            }
+        </section>
+    }
+}

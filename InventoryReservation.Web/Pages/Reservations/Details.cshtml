@@ -1,0 +1,100 @@
+@page
+@model InventoryReservation.Web.Pages.Reservations.DetailsModel
+@using InventoryReservation.Web.Reservations
+@using InventoryReservation.Web.Stock.Contracts
+@{
+    var hold = Model.Details.Hold;
+    var item = Model.Details.Item;
+    var balance = item.Balance;
+    var open = hold.Status == ReservationStatus.Open;
+    ViewData["Title"] = $"Reservation #{hold.Id}";
+}
+
+<div class="back-link">
+    <a asp-page="@InventoryRoutes.PickupQueue" asp-route-q="@Model.Search" asp-route-itemId="@Model.ItemId"
+       asp-route-view="@Model.View" asp-route-sort="@Model.Sort">Back to pickup queue</a>
+</div>
+<h1>Reservation #@hold.Id</h1>
+
+@if (TempData["ReservationNotice"] is string notice)
+{
+    <p class="stock-success" role="status">@notice</p>
+}
+<div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
+
+<section class="panel item-panel" aria-labelledby="reservation-item">
+    <h2 id="reservation-item">@item.Name</h2>
+    <dl class="item-metadata">
+        <div><dt>SKU</dt><dd>@item.Sku</dd></div>
+        <div><dt>Shelf</dt><dd>@item.ShelfLocation</dd></div>
+        <div><dt>Requester</dt><dd>@hold.RequesterName</dd></div>
+        <div><dt>Quantity</dt><dd>@hold.Quantity</dd></div>
+        <div>
+            <dt>Pickup deadline (@Model.TimeZoneId)</dt>
+            <dd><time datetime="@hold.DeadlineUtc.ToString("O")">@Model.DisplayTime(hold.DeadlineUtc)</time></dd>
+        </div>
+        <div>
+            <dt>Status</dt>
+            <dd>
+                @if (Model.Overdue)
+                {
+                    <span class="stock-low">Overdue</span> <span>· Open</span>
+                }
+                else
+                {
+                    @ReservationRow.StatusLabel(hold.Status)
+                }
+            </dd>
+        </div>
+        <div><dt>Created by</dt><dd>@Model.Details.CreatedBy</dd></div>
+        <div>
+            <dt>Created at</dt>
+            <dd><time datetime="@hold.CreatedAtUtc.ToString("O")">@Model.DisplayTime(hold.CreatedAtUtc)</time></dd>
+        </div>
+        @if (hold.ClosedAtUtc is { } closedAt)
+        {
+            <div><dt>Closed by</dt><dd>@Model.Details.ClosedBy</dd></div>
+            <div>
+                <dt>Closed at</dt>
+                <dd><time datetime="@closedAt.ToString("O")">@Model.DisplayTime(closedAt)</time></dd>
+            </div>
+        }
+    </dl>
+    <h2>Current stock</h2>
+    <dl class="stock-metrics mb-0">
+        <div><dt>On hand</dt><dd>@balance.OnHand</dd></div>
+        <div><dt>Reserved</dt><dd>@balance.Reserved</dd></div>
+        <div><dt>Available</dt><dd>@balance.Available</dd></div>
+        @if (balance.Shortage > 0)
+        {
+            <div class="stock-shortage"><dt>Shortage</dt><dd>@balance.Shortage</dd></div>
+        }
+    </dl>
+</section>
+
+@if (open)
+{
+    <section aria-labelledby="close-actions" class="panel">
+        <h2 id="close-actions" class="h5">Close reservation</h2>
+        <div class="d-flex flex-wrap gap-4">
+            <form method="post" asp-page="Details" asp-page-handler="Pickup" asp-route-id="@hold.Id" asp-route-q="@Model.Search"
+                  asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort">
+                <p id="pickup-effect">Removes @hold.Quantity from on hand and reserved.</p>
+                <button type="submit" class="btn btn-primary" aria-describedby="pickup-effect">Confirm pickup</button>
+            </form>
+            <form method="post" asp-page="Details" asp-page-handler="Cancel" asp-route-id="@hold.Id" asp-route-q="@Model.Search"
+                  asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort">
+                <p id="cancel-effect">Frees @hold.Quantity reserved. On hand stays the same.</p>
+                <button type="submit" class="btn btn-outline-secondary" aria-describedby="cancel-effect">Cancel reservation</button>
+            </form>
+            @if (Model.Overdue)
+            {
+                <form method="post" asp-page="Details" asp-page-handler="Release" asp-route-id="@hold.Id" asp-route-q="@Model.Search"
+                      asp-route-itemId="@Model.ItemId" asp-route-view="@Model.View" asp-route-sort="@Model.Sort">
+                    <p id="release-effect">Frees @hold.Quantity overdue units. On hand stays the same.</p>
+                    <button type="submit" class="btn btn-outline-secondary" aria-describedby="release-effect">Release reservation</button>
+                </form>
+            }
+        </div>
+    </section>
+}

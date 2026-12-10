@@ -1,0 +1,40 @@
+@page
+@model InventoryReservation.Web.Pages.Reservations.CreateModel
+@using InventoryReservation.Web.Stock.Contracts
+@{
+    ViewData["Title"] = "Reserve stock";
+}
+
+<div class="back-link">
+    <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@Model.Item.Id" asp-route-q="@Model.Search">Back to item</a>
+</div>
+<h1>Reserve stock</h1>
+<section class="panel item-panel" aria-labelledby="reserve-item">
+    <h2 id="reserve-item">@Model.Item.Name</h2>
+    <p class="mb-2">@Model.Item.Sku · Shelf @Model.Item.ShelfLocation</p>
+    <p class="mb-0"><strong>@Model.Item.Balance.Available available</strong></p>
+</section>
+
+<form method="post" asp-page="Create" asp-route-itemId="@Model.Item.Id" asp-route-q="@Model.Search" class="form-panel">
+    <input asp-for="Input.OperationId" type="hidden" />
+    <div asp-validation-summary="All" class="form-error" role="alert"></div>
+    <div class="field">
+        <label asp-for="Input.RequesterName" class="form-label">Requester name</label>
+        <input asp-for="Input.RequesterName" class="form-control" required aria-describedby="requester-error"
+               aria-invalid="@(ViewData.ModelState["Input.RequesterName"]?.Errors.Count > 0 ? "true" : null)" />
+        <span asp-validation-for="Input.RequesterName" id="requester-error" class="form-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Input.Quantity" class="form-label">Quantity</label>
+        <input asp-for="Input.Quantity" type="text" inputmode="numeric" class="form-control" required
+               aria-describedby="quantity-error" aria-invalid="@(ViewData.ModelState["Input.Quantity"]?.Errors.Count > 0 ? "true" : null)" />
+        <span asp-validation-for="Input.Quantity" id="quantity-error" class="form-error"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Input.Deadline" class="form-label">Pickup deadline (@Model.TimeZoneId)</label>
+        <input asp-for="Input.Deadline" type="datetime-local" class="form-control" required aria-describedby="deadline-error"
+               aria-invalid="@(ViewData.ModelState["Input.Deadline"]?.Errors.Count > 0 ? "true" : null)" />
+        <span asp-validation-for="Input.Deadline" id="deadline-error" class="form-error"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Save reservation</button>
+</form>
