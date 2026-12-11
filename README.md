@@ -1,52 +1,69 @@
 # Stockroom
 
-A staff-only inventory app for one stockroom. Staff can find an item and its shelf location, reserve units for an employee, confirm pickup, receive stock, record a shelf count, and review stock history and low stock.
+**The last keyboard is still on the shelf. Can you promise it to the next employee?**
 
-## Run the demo in a VS Code Dev Container
+A shelf count tells you what’s physically there. It takes a second record to know what’s already promised and whether someone actually picked it up. When those records live in separate places, two people can be promised the same unit, and a reorder can be missed even while stock is still on the shelf.
 
-Install Docker with a current Compose plugin, VS Code, and the [Dev Containers extension](https://code.visualstudio.com/docs/devcontainers/containers). Open the repository in VS Code and choose **Dev Containers: Reopen in Container** from the Command Palette. The container supplies the .NET SDK. If a manual app instance is running, stop it to free local port 5080.
+Stockroom is a web-based inventory ERP built for staff running a single stockroom. It keeps shelf locations, physical counts, reservations, and pickups together so staff can answer the next request with confidence.
 
-Open a terminal in VS Code and run:
+[Run the local demo](docs/DEVELOPMENT.md#run-the-demo-in-a-vs-code-dev-container) · [Try the stockroom workflows](docs/DEVELOPMENT.md#try-the-stockroom-workflows) · [Documentation](#documentation)
 
-```bash
-bash scripts/dev.sh --demo
-```
+## See how it works
 
-Open [the forwarded app](http://localhost:5080) and sign in as `demo@stockroom.example` with the fictional password `Stockroom-demo!42`. The command waits for PostgreSQL, applies pending migrations, and prepares the sample data. Press **Ctrl+C** in the terminal to stop the app. Reopening or rebuilding the container preserves the demo database and your edits in its Compose volume. The container demo has its own PostgreSQL volume. The manual setup below uses the host's local Compose services.
+Screenshots are from the running local demo and use fictional data.
 
-## Run the local demo manually
+### Find stock and see what you can promise
 
-Use the .NET 10 SDK with the latest servicing patch and Docker Compose. From the repository root in PowerShell:
+Search the catalog by item name or SKU and see where to find it. On-hand, reserved, and available quantities appear side by side, so staff can tell immediately how many units they can offer.
 
-```powershell
-docker compose up -d --wait postgres
-dotnet tool restore
-$env:ASPNETCORE_ENVIRONMENT = 'Development'
-$env:ConnectionStrings__Stockroom = 'Host=127.0.0.1;Port=5432;Database=stockroom_demo;Username=stockroom_local;Password=stockroom-local-only'
-dotnet ef database update --project InventoryReservation.Web
-dotnet run --project InventoryReservation.Web --no-build --no-launch-profile -- --setup-demo
-dotnet dev-certs https --trust
-dotnet run --project InventoryReservation.Web --no-build
-```
+![Catalog showing shelf locations and stock balances for the demo keyboard and headset](docs/screenshots/catalog.png)
 
-Open [the local app](https://localhost:7080). Sign in as `demo@stockroom.example` with the fictional password `Stockroom-demo!42`. The setup creates the sample account and records on the first run. A later run keeps staff edits and closed reservations. The `stockroom_demo` database is separate from the default development database. The Compose volume preserves both when you stop PostgreSQL.
+### Reserve an item for an employee
 
-## Try the stockroom workflows
+Enter the requester, quantity, and pickup deadline to hold stock. Reserving the last keyboard reduces its availability to zero. Its on-hand count stays at one until someone collects it.
 
-1. In Catalog, search for `DEMO-KBD`. Open **Demo keyboard** and reserve its last available unit for a fictional requester. Enter a pickup deadline in the displayed stockroom time zone.
-2. Open **Low stock**. The keyboard appears at its reorder point of zero. Follow **Open reservations**, open the hold, and confirm pickup.
-3. Open the keyboard’s **Stock history** from its item page. The pickup records a decrease of one and links to the closed reservation.
-4. In **Pickup queue**, find the separate overdue hold for Morgan Example and choose **Release reservation**. Confirm the hold moved to **Closed** and the headset’s on-hand count stayed the same.
+![Reserve stock form with one keyboard entered for Avery Example](docs/screenshots/reserve-stock.png)
 
-A rerun keeps earlier pickups and releases. To repeat the walkthrough, receive one unit into the keyboard or start another item with an opening count of one and a reorder point of zero. Create a new headset hold with a past pickup deadline to try release again.
+### Work through the pickup queue
 
-## Run tests
+Overdue holds appear first. Staff can open a reservation to confirm pickup, cancel it, or release an overdue hold. A confirmed pickup reduces the physical count. Releasing a hold frees the units for someone else.
 
-```powershell
-docker compose up -d --wait postgres-test
-dotnet test InventoryReservation.slnx
-```
+![Pickup queue showing an overdue headset hold and an upcoming keyboard pickup](docs/screenshots/pickup-queue.png)
 
-Tests create and clean up their own disposable databases on port 55432. To use another disposable PostgreSQL server, set `STOCKROOM_TEST_POSTGRES` to an administrative connection that can create and drop test databases.
+### Find items that need replenishment
 
-For a real stockroom, follow [pilot setup](docs/PILOT-SETUP.md). For build order and acceptance cases, see the [implementation plan](docs/IMPLEMENTATION.md) and the [testing plan](docs/TESTING.md).
+The low-stock worklist flags items when available units reach or fall below their reorder point. The demo keyboard appears here while its last unit is reserved. Staff can follow the link to see which hold is tying up the stock.
+
+![Low-stock worklist showing zero keyboards available, a reorder point of zero, and a link to open reservations](docs/screenshots/low-stock.png)
+
+### Receive a delivery
+
+Record the quantity received and a reason or delivery reference. The receipt adds units to the on-hand balance and creates a history entry staff can look up later.
+
+![Receive stock form with six keyboards and a weekly delivery reference](docs/screenshots/receive-stock.png)
+
+### Reconcile a shelf count
+
+Enter what’s physically on the shelf and explain the difference. Stockroom adjusts the on-hand balance and flags a shortage if the count falls below the number of units already promised.
+
+![Shelf count form showing five keyboards counted against six on hand](docs/screenshots/shelf-count.png)
+
+### Trace a stock change
+
+Open an item’s stock history to see what changed, when it happened, and who recorded it. Pickup entries link back to the reservation, and receipt and count entries show the reason staff entered.
+
+![Keyboard stock history showing opening count, pickup, delivery, and shelf count correction](docs/screenshots/stock-history.png)
+
+## Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [Development guide](docs/DEVELOPMENT.md) | Local setup, demo walkthrough, and test commands |
+| [Requirements](docs/REQUIREMENT.md) | Pilot scope, staff workflows, and business rules |
+| [Domain glossary](docs/CONTEXT.md) | Stock balances, reservation terms, and pickup status |
+| [UX and design](docs/DESIGN.md) | Screen layouts and staff interactions |
+| [Architecture](docs/ARCHITECHTURE.md) | Application structure, data ownership, and technology choices |
+| [Implementation plan](docs/IMPLEMENTATION.md) | Build order and acceptance criteria |
+| [Testing plan](docs/TESTING.md) | Automated coverage and manual checks |
+| [Pilot setup](docs/PILOT-SETUP.md) | Staff accounts, item setup, and opening counts for a real stockroom |
+| [Hosted demo setup](docs/HOSTED-DEMO.md) | Deploying a separate portfolio demo |

@@ -45,7 +45,7 @@ step 'Restore web dependencies' dotnet restore "$project"
 step 'Apply demo database migrations' dotnet ef database update --project "$project"
 step 'Seed fictional demo data' dotnet run --project "$project" --no-build --no-launch-profile -- --setup-demo
 
-echo 'Open http://localhost:5080 and use the fictional account in README.md.'
+echo 'Open http://localhost:5080 and use the fictional account in docs/DEVELOPMENT.md.'
 if ! dotnet run --project "$project" --no-build --no-launch-profile -- --urls http://0.0.0.0:5080; then
     echo 'Failed: Start the stockroom demo' >&2
     exit 1
