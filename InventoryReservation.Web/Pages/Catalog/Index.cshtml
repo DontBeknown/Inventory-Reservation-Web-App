@@ -10,17 +10,23 @@
     <a class="btn btn-primary" asp-page="Create" asp-route-q="@Model.Search">Add item</a>
 </div>
 
-<form method="get" asp-page="Index" class="catalog-search" role="search">
-    <label for="catalog-query" class="form-label">Search by name or SKU</label>
-    <div class="search-controls">
-        <input type="search" id="catalog-query" name="q" value="@Model.Search" class="form-control" />
-        <button type="submit" class="btn btn-primary">Search</button>
-        @if (!string.IsNullOrWhiteSpace(Model.Search))
-        {
-            <a asp-page="Index" class="btn btn-outline-secondary">Clear</a>
-        }
-    </div>
-</form>
+<div class="catalog-toolbar">
+    <form method="get" asp-page="Index" class="catalog-search catalog-filter" role="search">
+        <label for="catalog-query" class="form-label">Search by name or SKU</label>
+        <div class="search-controls">
+            <input type="search" id="catalog-query" name="q" value="@Model.Search" class="form-control" />
+            <button type="submit" class="btn btn-outline-secondary">Search</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a asp-page="Index" class="btn btn-outline-secondary">Clear</a>
+            }
+        </div>
+    </form>
+    @if (Model.Items.Count > 0)
+    {
+        <p class="catalog-result-count">@Model.Items.Count @(Model.Items.Count == 1 ? "item" : "items")</p>
+    }
+</div>
 
 @if (Model.Items.Count == 0)
 {
@@ -29,8 +35,13 @@
 else
 {
     <div class="stock-table-container">
-        <table class="stock-table" role="table" aria-label="Catalog items">
-            <colgroup><col class="item-column" /><col span="6" /></colgroup>
+        <table class="stock-table catalog-table" role="table" aria-label="Catalog items">
+            <colgroup>
+                <col class="item-column" />
+                <col class="available-column" />
+                <col class="sku-column" />
+                <col span="4" />
+            </colgroup>
             <thead role="rowgroup">
                 <tr role="row">
                     <th scope="col" role="columnheader">Item</th>
@@ -49,7 +60,7 @@ else
                         <th scope="row" role="rowheader">
                             <a asp-page="@InventoryRoutes.ItemDetails" asp-route-id="@item.Id" asp-route-q="@Model.Search">@item.Name</a>
                         </th>
-                        <td role="cell" class="quantity row-available"><span class="mobile-label">Available</span><strong>@item.Balance.Available</strong></td>
+                        <td role="cell" class="quantity row-available"><span class="mobile-label">Available</span><strong class="availability-value">@item.Balance.Available</strong></td>
                         <td role="cell"><span class="mobile-label">SKU</span>@item.Sku</td>
                         <td role="cell"><span class="mobile-label">Shelf</span>@item.ShelfLocation</td>
                         <td role="cell" class="quantity"><span class="mobile-label">On hand</span>@item.Balance.OnHand</td>

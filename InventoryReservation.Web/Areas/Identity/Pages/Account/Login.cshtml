@@ -3,8 +3,8 @@
 @{
     ViewData["Title"] = "Staff sign-in";
 }
-<h1>Staff sign-in</h1>
-<form method="post" class="form-panel">
+<form method="post" class="form-panel login-panel" aria-labelledby="sign-in-title">
+    <h1 id="sign-in-title">Staff sign-in</h1>
     <div asp-validation-summary="ModelOnly" class="form-error" role="alert"></div>
     <input asp-for="ReturnUrl" type="hidden" />
     <div class="field">

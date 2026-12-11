@@ -9,9 +9,9 @@
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
-    <div class="shell @(User.Identity?.IsAuthenticated == true ? "shell-staff" : "")">
+    <div class="shell @(User.Identity?.IsAuthenticated == true ? "shell-staff" : "shell-guest")">
         <header class="shell-header">
-            <span class="brand">Stockroom</span>
+            <span class="brand"><span class="brand-mark" aria-hidden="true"></span>Stockroom</span>
             @if (User.Identity?.IsAuthenticated == true)
             {
                 @if (User.IsInRole(InventoryReservation.Web.Areas.Identity.StaffAccess.Policy))
